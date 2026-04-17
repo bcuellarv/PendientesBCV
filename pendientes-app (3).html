@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pendientes">
+<meta name="theme-color" content="#0f1117">
+<title>Pendientes — BCuellar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #181b24;
+  --surface2: #1e2130;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #eef0f4;
+  --muted: #6b7280;
+  --accent: #4f8ef7;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --r: 10px;
+  --r-sm: 6px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; overscroll-behavior: none; }
+
+/* LAYOUT */
+#app { display: flex; flex-direction: column; height: 100dvh; max-width: 600px; margin: 0 auto; }
+.topbar { flex-shrink: 0; padding: 16px 20px 12px; border-bottom: 1px solid var(--border); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.topbar-row1 { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.app-title { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; }
+.date-nav { display: flex; align-items: center; gap: 6px; }
+.nav-btn { width: 30px; height: 30px; border: 1px solid var(--border2); border-radius: var(--r-sm); background: var(--surface); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: background 0.15s; }
+.nav-btn:hover { background: var(--surface2); }
+.nav-btn:disabled { opacity: 0.25; pointer-events: none; }
+.date-display { font-family: var(--mono); font-size: 12px; color: var(--text); min-width: 130px; text-align: center; }
+.date-display .day-name { color: var(--muted); font-size: 10px; display: block; margin-bottom: 1px; }
+.progress-row { display: flex; align-items: center; gap: 10px; }
+.progress-bar-wrap { flex: 1; height: 3px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+.progress-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s ease; }
+.progress-label { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+.today-btn { font-family: var(--mono); font-size: 10px; padding: 4px 8px; border: 1px solid var(--border2); border-radius: var(--r-sm); background: transparent; color: var(--muted); cursor: pointer; }
+.today-btn:hover { color: var(--text); border-color: var(--border2); }
+
+/* SCROLL AREA */
+.scroll-area { flex: 1; overflow-y: auto; padding: 12px 16px 100px; -webkit-overflow-scrolling: touch; }
+.scroll-area::-webkit-scrollbar { width: 3px; }
+.scroll-area::-webkit-scrollbar-track { background: transparent; }
+.scroll-area::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* EMPRESA SECTION */
+.empresa-block { margin-bottom: 10px; border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+.empresa-header { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; cursor: pointer; user-select: none; }
+.empresa-header .e-name { font-size: 12px; font-weight: 600; color: #fff; letter-spacing: 0.03em; }
+.empresa-header .e-right { display: flex; align-items: center; gap: 8px; }
+.e-count { font-family: var(--mono); font-size: 10px; color: rgba(255,255,255,0.55); }
+.e-chevron { font-size: 10px; color: rgba(255,255,255,0.5); transition: transform 0.2s; }
+.e-chevron.open { transform: rotate(180deg); }
+.empresa-body { background: var(--surface); }
+
+/* TASK ROW */
+.task-row { display: flex; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--border); align-items: flex-start; transition: background 0.1s; }
+.task-row:hover { background: var(--surface2); }
+.task-row.done .task-main-text { text-decoration: line-through; color: var(--muted); }
+.task-row.done .task-notes { color: var(--border2); }
+.cb { width: 18px; height: 18px; border: 1.5px solid var(--border2); border-radius: 4px; flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; margin-top: 1px; transition: all 0.15s; }
+.cb.checked { background: var(--green); border-color: var(--green); }
+.cb.checked::after { content: ''; display: block; width: 5px; height: 9px; border: 2px solid #fff; border-top: none; border-left: none; transform: rotate(45deg) translateY(-1px); }
+.task-content { flex: 1; min-width: 0; }
+.task-main-text { font-size: 14px; line-height: 1.45; color: var(--text); cursor: pointer; }
+.task-notes { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+.rollover-tag { display: inline-block; font-family: var(--mono); font-size: 9px; letter-spacing: 0.05em; background: rgba(245,158,11,0.15); color: var(--amber); border-radius: 3px; padding: 1px 5px; margin-left: 5px; vertical-align: middle; }
+.comment-display { font-size: 11px; color: var(--accent); margin-top: 4px; line-height: 1.5; font-style: italic; }
+.comment-display::before { content: '› '; }
+.comment-area { margin-top: 6px; }
+.comment-area textarea { width: 100%; background: var(--bg); border: 1px solid var(--border2); border-radius: var(--r-sm); color: var(--text); font-family: var(--sans); font-size: 12px; padding: 7px 10px; resize: none; line-height: 1.5; outline: none; }
+.comment-area textarea:focus { border-color: var(--accent); }
+.task-actions { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+.act-btn { width: 26px; height: 26px; background: transparent; border: none; cursor: pointer; color: var(--muted); font-size: 14px; border-radius: 5px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+.act-btn:hover { background: var(--surface2); color: var(--text); }
+
+/* ADD TASK */
+.add-row { display: flex; gap: 8px; padding: 8px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.add-input { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); font-family: var(--sans); font-size: 13px; padding: 6px 10px; outline: none; }
+.add-input:focus { border-color: var(--border2); }
+.add-input::placeholder { color: var(--muted); }
+.add-btn { background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--r-sm); color: var(--muted); cursor: pointer; padding: 6px 12px; font-size: 20px; line-height: 1; transition: all 0.15s; }
+.add-btn:hover { color: var(--text); }
+
+/* FAB */
+.fab { position: fixed; bottom: 24px; right: 20px; width: 48px; height: 48px; background: var(--accent); border: none; border-radius: 50%; color: #fff; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(79,142,247,0.4); z-index: 100; transition: transform 0.2s; }
+.fab:active { transform: scale(0.93); }
+
+/* EMPTY */
+.empty { text-align: center; padding: 3rem 1rem; color: var(--muted); font-size: 13px; }
+
+/* MODAL ADD */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; display: flex; align-items: flex-end; justify-content: center; padding: 0; }
+.modal-overlay.hidden { display: none; }
+.modal-sheet { background: var(--surface); border-radius: 18px 18px 0 0; width: 100%; max-width: 600px; padding: 20px 20px 40px; }
+.modal-title { font-size: 14px; font-weight: 500; margin-bottom: 14px; color: var(--muted); }
+.modal-input { width: 100%; background: var(--bg); border: 1px solid var(--border2); border-radius: var(--r); color: var(--text); font-family: var(--sans); font-size: 15px; padding: 10px 14px; outline: none; margin-bottom: 10px; }
+.modal-input:focus { border-color: var(--accent); }
+.modal-select { width: 100%; background: var(--bg); border: 1px solid var(--border2); border-radius: var(--r); color: var(--text); font-family: var(--sans); font-size: 14px; padding: 10px 14px; outline: none; margin-bottom: 14px; appearance: none; }
+.modal-actions { display: flex; gap: 10px; }
+.modal-confirm { flex: 1; background: var(--accent); border: none; border-radius: var(--r); color: #fff; font-family: var(--sans); font-size: 15px; font-weight: 500; padding: 12px; cursor: pointer; }
+.modal-cancel { flex: 1; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--r); color: var(--text); font-family: var(--sans); font-size: 15px; padding: 12px; cursor: pointer; }
+
+/* PIN SCREEN */
+#pin-screen { position: fixed; inset: 0; background: var(--bg); z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; }
+#pin-screen.hidden { display: none; }
+.pin-title { font-family: var(--mono); font-size: 11px; letter-spacing: 0.15em; color: var(--muted); text-transform: uppercase; }
+.pin-dots { display: flex; gap: 16px; }
+.pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--border2); background: transparent; transition: all 0.15s; }
+.pin-dot.filled { background: var(--accent); border-color: var(--accent); }
+.pin-dot.error { background: var(--red); border-color: var(--red); }
+.pin-grid { display: grid; grid-template-columns: repeat(3, 72px); gap: 12px; }
+.pin-btn { height: 72px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); color: var(--text); font-family: var(--mono); font-size: 22px; cursor: pointer; transition: all 0.1s; display: flex; align-items: center; justify-content: center; }
+.pin-btn:active { background: var(--surface2); transform: scale(0.94); }
+.pin-btn.del { font-size: 18px; color: var(--muted); }
+.pin-error { font-size: 12px; color: var(--red); height: 16px; font-family: var(--mono); }
+@media (min-width: 600px) {
+  #app { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+}
+</style>
+</head>
+<body>
+<div id="pin-screen">
+  <span class="pin-title">BCuellar · Pendientes</span>
+  <div class="pin-dots">
+    <div class="pin-dot" id="d0"></div>
+    <div class="pin-dot" id="d1"></div>
+    <div class="pin-dot" id="d2"></div>
+    <div class="pin-dot" id="d3"></div>
+  </div>
+  <div class="pin-error" id="pin-error"></div>
+  <div class="pin-grid">
+    <button class="pin-btn" onclick="pinPress(1)">1</button>
+    <button class="pin-btn" onclick="pinPress(2)">2</button>
+    <button class="pin-btn" onclick="pinPress(3)">3</button>
+    <button class="pin-btn" onclick="pinPress(4)">4</button>
+    <button class="pin-btn" onclick="pinPress(5)">5</button>
+    <button class="pin-btn" onclick="pinPress(6)">6</button>
+    <button class="pin-btn" onclick="pinPress(7)">7</button>
+    <button class="pin-btn" onclick="pinPress(8)">8</button>
+    <button class="pin-btn" onclick="pinPress(9)">9</button>
+    <button class="pin-btn del" onclick="pinPress(null)" style="color:var(--muted)"></button>
+    <button class="pin-btn" onclick="pinPress(0)">0</button>
+    <button class="pin-btn del" onclick="pinDel()">⌫</button>
+  </div>
+</div>
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-row1">
+      <span class="app-title">BCuellar · Pendientes</span>
+      <div class="date-nav">
+        <button class="nav-btn" id="btn-prev">‹</button>
+        <div class="date-display">
+          <span class="day-name" id="day-name"></span>
+          <span id="date-str"></span>
+        </div>
+        <button class="nav-btn" id="btn-next">›</button>
+      </div>
+      <button class="today-btn" id="btn-today">hoy</button>
+    </div>
+    <div class="progress-row">
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+      <span class="progress-label" id="progress-label">0 / 0</span>
+    </div>
+  </div>
+  <div class="scroll-area" id="scroll-area"></div>
+</div>
+
+<div class="modal-overlay hidden" id="modal">
+  <div class="modal-sheet">
+    <div class="modal-title">Nuevo pendiente</div>
+    <input class="modal-input" id="modal-text" placeholder="Descripción del pendiente..." autocomplete="off">
+    <select class="modal-select" id="modal-empresa"></select>
+    <div class="modal-actions">
+      <button class="modal-cancel" id="modal-cancel">Cancelar</button>
+      <button class="modal-confirm" id="modal-confirm">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<button class="fab" id="fab">+</button>
+
+<script>
+const COMPANIES = [
+  {id:'zapata',   name:'Zapata Funding / Zapata Admin',  color:'#1A5276'},
+  {id:'cuvigoma', name:'Cuvigoma',                       color:'#1E8449'},
+  {id:'cuvilag',  name:'Cuvilag',                        color:'#6C3483'},
+  {id:'cuvimex',  name:'Cuvimex Capital',                color:'#1a2a3a'},
+  {id:'renomex',  name:'Tecnologías Renomex',            color:'#784212'},
+  {id:'cryotank', name:'Cryotankers de México',          color:'#1A535C'},
+  {id:'zs3',      name:'ZS3',                            color:'#7B241C'},
+  {id:'curubito', name:'El Curubito',                    color:'#B7410E'},
+  {id:'personal', name:'Personal',                       color:'#374151'},
+];
+
+const INITIAL_TASKS = [
+  {id:'t2',   empresa:'zapata',   text:'Pendientes Skandar', notes:'Cotizar PLADEIN. Ignacio / Great Power, Carlos Glz Mateos, Ray de SK via Walt e IPI. Comentarios Banverde. Contrato interno Flexis.'},
+  {id:'t3',   empresa:'zapata',   text:'Pendientes Chema — Revisar con Tere qué hace falta'},
+  {id:'t7',   empresa:'zapata',   text:'USTDA'},
+  {id:'t13',  empresa:'zapata',   text:'Soriana y Blue Frontier'},
+  {id:'t23',  empresa:'zapata',   text:'Ver reparto Zapata Admin'},
+  {id:'t4',   empresa:'cuvigoma', text:'Mandar $10,000 a Santander Cuvigoma'},
+  {id:'t5',   empresa:'cuvigoma', text:'Pago proveedores'},
+  {id:'t6',   empresa:'cuvigoma', text:'Pagar a Martín'},
+  {id:'t12',  empresa:'cuvigoma', text:'Terminar cotizador Tormex'},
+  {id:'t14',  empresa:'cuvigoma', text:'Implementar Claude en Cuvigoma', notes:'Vence 21 Abril. Pasar a Claude Desktop. Proyecto listo, solo ejecutar.'},
+  {id:'t14b', empresa:'cuvigoma', text:'Firma de contrato con Luba de Techtonics'},
+  {id:'t18',  empresa:'cuvigoma', text:'Mercado Libre — subir más productos'},
+  {id:'t19',  empresa:'cuvigoma', text:'Alibaba y órdenes en camino'},
+  {id:'t26',  empresa:'cuvigoma', text:'Pago ISN Cuvigoma'},
+  {id:'t28',  empresa:'cuvigoma', text:'Pago radiadores'},
+  {id:'t29',  empresa:'cuvigoma', text:'Ver tema jubilados — documento firmado para cobertura'},
+  {id:'t31',  empresa:'cuvigoma', text:'Cita Tío Javier — Miércoles 22 Abril 12:00 pm'},
+  {id:'t32',  empresa:'cuvigoma', text:'Buscar a José Martín Pérez Amarante — 29 Abril'},
+  {id:'t33',  empresa:'cuvigoma', text:'Buscar a Martín Quiñones — horarios de viajes'},
+  {id:'t16',  empresa:'cuvilag',  text:'Carta contador Cuvilag 2024–2026', notes:'Quitar gastos realizados. Firma del contador. Neto ganado. Invex a la fecha.'},
+  {id:'t24',  empresa:'cuvilag',  text:'Pago Nómina Cuvilag'},
+  {id:'t25',  empresa:'cuvilag',  text:'Pago Impuestos Cuvilag y Papá'},
+  {id:'t1',   empresa:'cuvimex',  text:'Depa — Mandar info a Annelise'},
+  {id:'t8',   empresa:'cuvimex',  text:'Depositar a Conexa, Glz y Black'},
+  {id:'t10',  empresa:'renomex',  text:'Revisar Renomex: Eduardo y Humberto'},
+  {id:'t11',  empresa:'cryotank', text:'Seguir al pendiente con Inge Meza'},
+  {id:'t9',   empresa:'zs3',      text:'Números Serch'},
+  {id:'t17',  empresa:'zs3',      text:'Winnie Harlow'},
+  {id:'t27',  empresa:'zs3',      text:'Planeación Sequitas'},
+  {id:'t30',  empresa:'zs3',      text:'Pagar a Rorro Echávez desde ZS3'},
+  {id:'t15',  empresa:'curubito', text:'Kit Curubito en Claude'},
+  {id:'t20',  empresa:'personal', text:'Cambiar vuelo a Madrid si es posible'},
+  {id:'t21',  empresa:'personal', text:'Vender USD para pagar Amex y Campestre'},
+  {id:'t22',  empresa:'personal', text:'Cobrar a Rubén y Jan'},
+];
+
+function toStr(d){ return d.toISOString().split('T')[0]; }
+function fromStr(s){ const [y,m,d]=s.split('-'); return new Date(+y,+m-1,+d); }
+
+const DAYS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const MONTHS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+
+function fmtDate(s){
+  const d = fromStr(s);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+function fmtDay(s){ return DAYS[fromStr(s).getDay()]; }
+
+// STATE
+let taskDefs = {};
+let taskStates = {}; // { dateStr: { taskId: {done, comment, rolledOver} } }
+let expanded = {};
+let openComments = {};
+let viewDate = toStr(new Date());
+const todayStr = toStr(new Date());
+
+COMPANIES.forEach(c => expanded[c.id] = true);
+
+function save(){
+  try { localStorage.setItem('pend_defs', JSON.stringify(taskDefs)); } catch(e){}
+  try { localStorage.setItem('pend_states', JSON.stringify(taskStates)); } catch(e){}
+}
+
+function load(){
+  try {
+    const d = localStorage.getItem('pend_defs');
+    const s = localStorage.getItem('pend_states');
+    if(d) taskDefs = JSON.parse(d);
+    if(s) taskStates = JSON.parse(s);
+  } catch(e){}
+  if(Object.keys(taskDefs).length === 0){
+    INITIAL_TASKS.forEach(t => { taskDefs[t.id] = {...t, addedDate: todayStr}; });
+  }
+}
+
+function rollover(date){
+  if(!taskStates[date]) taskStates[date] = {};
+  Object.values(taskDefs).forEach(def => {
+    if(taskStates[date][def.id]) return;
+    const prev = getPrevState(def.id, date);
+    if(!prev || prev.done === false){
+      taskStates[date][def.id] = { done: false, comment: prev ? prev.comment : '', rolledOver: !!prev };
+    }
+  });
+}
+
+function getPrevState(id, beforeDate){
+  const dates = Object.keys(taskStates).filter(d => d < beforeDate).sort().reverse();
+  for(const d of dates){ if(taskStates[d][id] !== undefined) return taskStates[d][id]; }
+  return null;
+}
+
+function getDayStates(date){ return taskStates[date] || {}; }
+
+function toggleDone(id){
+  rollover(viewDate);
+  if(!taskStates[viewDate][id]) taskStates[viewDate][id] = {done:false,comment:'',rolledOver:false};
+  taskStates[viewDate][id].done = !taskStates[viewDate][id].done;
+  save(); render();
+}
+
+function updateComment(id, val){
+  rollover(viewDate);
+  if(!taskStates[viewDate][id]) taskStates[viewDate][id] = {done:false,comment:'',rolledOver:false};
+  taskStates[viewDate][id].comment = val;
+  save();
+}
+
+function toggleCommentBox(id){ openComments[id] = !openComments[id]; render(); }
+
+function deleteTask(id){
+  if(!confirm('¿Eliminar este pendiente de todas las fechas?')) return;
+  delete taskDefs[id];
+  Object.keys(taskStates).forEach(d => delete taskStates[d][id]);
+  save(); render();
+}
+
+function addTask(empresa, text){
+  if(!text.trim()) return;
+  const id = 'c_' + Date.now();
+  taskDefs[id] = {id, empresa, text: text.trim(), notes:'', addedDate: viewDate};
+  rollover(viewDate);
+  taskStates[viewDate][id] = {done:false, comment:'', rolledOver:false};
+  save(); render();
+}
+
+function navigate(delta){
+  const d = fromStr(viewDate);
+  d.setDate(d.getDate() + delta);
+  const ns = toStr(d);
+  if(ns > todayStr) return;
+  viewDate = ns;
+  rollover(viewDate);
+  render();
+}
+
+function goToday(){ viewDate = todayStr; rollover(viewDate); render(); }
+
+function render(){
+  const ds = getDayStates(viewDate);
+  const allDefs = Object.values(taskDefs);
+  const total = allDefs.length;
+  const done = allDefs.filter(d => ds[d.id] && ds[d.id].done).length;
+  const pct = total ? Math.round(done/total*100) : 0;
+  const isToday = viewDate === todayStr;
+
+  document.getElementById('day-name').textContent = fmtDay(viewDate);
+  document.getElementById('date-str').textContent = fmtDate(viewDate);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = done + ' / ' + total;
+  document.getElementById('btn-next').disabled = isToday;
+  document.getElementById('btn-today').style.display = isToday ? 'none' : '';
+
+  let html = '';
+  COMPANIES.forEach(emp => {
+    const defs = allDefs.filter(d => d.empresa === emp.id);
+    if(!defs.length) return;
+    const empDone = defs.filter(d => ds[d.id] && ds[d.id].done).length;
+    const exp = expanded[emp.id];
+    html += `<div class="empresa-block">
+      <div class="empresa-header" onclick="toggleEmp('${emp.id}')" style="background:${emp.color}">
+        <span class="e-name">${emp.name}</span>
+        <span class="e-right">
+          <span class="e-count">${empDone}/${defs.length}</span>
+          <span class="e-chevron${exp?' open':''}">▼</span>
+        </span>
+      </div>`;
+    if(exp){
+      html += `<div class="empresa-body">`;
+      defs.forEach(def => {
+        const ts = ds[def.id] || {done:false,comment:'',rolledOver:false};
+        const showCB = openComments[def.id];
+        html += `<div class="task-row${ts.done?' done':''}">
+          <div class="cb${ts.done?' checked':''}" onclick="toggleDone('${def.id}')"></div>
+          <div class="task-content" onclick="toggleDone('${def.id}')">
+            <div class="task-main-text">${def.text}${ts.rolledOver?'<span class="rollover-tag">arrastrado</span>':''}</div>
+            ${def.notes?`<div class="task-notes">${def.notes}</div>`:''}
+            ${ts.comment&&!showCB?`<div class="comment-display">${ts.comment}</div>`:''}
+            ${showCB?`<div class="comment-area" onclick="event.stopPropagation()">
+              <textarea rows="2" placeholder="Comentario o nota..." onchange="updateComment('${def.id}',this.value)" onblur="updateComment('${def.id}',this.value)">${ts.comment||''}</textarea>
+            </div>`:''}
+          </div>
+          <div class="task-actions">
+            <button class="act-btn" onclick="event.stopPropagation();toggleCommentBox('${def.id}')" title="Comentario">✎</button>
+            <button class="act-btn" onclick="event.stopPropagation();deleteTask('${def.id}')" title="Eliminar">×</button>
+          </div>
+        </div>`;
+      });
+      if(isToday){
+        html += `<div class="add-row">
+          <input class="add-input" placeholder="+ Nuevo en ${emp.name}..." id="ai_${emp.id}"
+            onkeydown="if(event.key==='Enter'){addTask('${emp.id}',this.value);this.value='';event.preventDefault()}">
+          <button class="add-btn" onclick="const el=document.getElementById('ai_${emp.id}');addTask('${emp.id}',el.value);el.value=''">+</button>
+        </div>`;
+      }
+      html += `</div>`;
+    }
+    html += `</div>`;
+  });
+
+  if(!allDefs.length) html = `<div class="empty">No hay pendientes para este día.</div>`;
+  document.getElementById('scroll-area').innerHTML = html;
+}
+
+function toggleEmp(id){ expanded[id] = !expanded[id]; render(); }
+
+// MODAL
+const modal = document.getElementById('modal');
+const modalText = document.getElementById('modal-text');
+const modalEmpresa = document.getElementById('modal-empresa');
+
+COMPANIES.forEach(c => {
+  const o = document.createElement('option');
+  o.value = c.id; o.textContent = c.name;
+  modalEmpresa.appendChild(o);
+});
+
+document.getElementById('fab').onclick = () => {
+  modal.classList.remove('hidden');
+  setTimeout(() => modalText.focus(), 100);
+};
+document.getElementById('modal-cancel').onclick = () => modal.classList.add('hidden');
+document.getElementById('modal-confirm').onclick = () => {
+  if(modalText.value.trim()){
+    addTask(modalEmpresa.value, modalText.value);
+    modalText.value = '';
+    modal.classList.add('hidden');
+  }
+};
+modal.addEventListener('click', e => { if(e.target === modal) modal.classList.add('hidden'); });
+modalText.addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ document.getElementById('modal-confirm').click(); }
+});
+
+document.getElementById('btn-prev').onclick = () => navigate(-1);
+document.getElementById('btn-next').onclick = () => navigate(1);
+document.getElementById('btn-today').onclick = goToday;
+
+// PIN
+const CORRECT_PIN = "0206";
+let pinEntry = "";
+function pinPress(n){
+  if(n === null) return;
+  if(pinEntry.length >= 4) return;
+  pinEntry += String(n);
+  updateDots();
+  if(pinEntry.length === 4){
+    if(pinEntry === CORRECT_PIN){
+      document.getElementById("pin-screen").classList.add("hidden");
+      try { sessionStorage.setItem("pin_ok","1"); } catch(e){}
+    } else {
+      document.querySelectorAll(".pin-dot").forEach(d => d.classList.add("error"));
+      document.getElementById("pin-error").textContent = "PIN incorrecto";
+      setTimeout(() => {
+        pinEntry = "";
+        document.querySelectorAll(".pin-dot").forEach(d => { d.classList.remove("filled","error"); });
+        document.getElementById("pin-error").textContent = "";
+      }, 700);
+    }
+  }
+}
+function pinDel(){
+  if(!pinEntry.length) return;
+  pinEntry = pinEntry.slice(0,-1);
+  updateDots();
+}
+function updateDots(){
+  document.querySelectorAll(".pin-dot").forEach((d,i) => {
+    d.classList.toggle("filled", i < pinEntry.length);
+  });
+}
+document.addEventListener("keydown", e => {
+  if(document.getElementById("pin-screen").classList.contains("hidden")) return;
+  if(e.key >= "0" && e.key <= "9") pinPress(parseInt(e.key));
+  if(e.key === "Backspace") pinDel();
+});
+const alreadyUnlocked = (() => { try { return sessionStorage.getItem("pin_ok") === "1"; } catch(e){ return false; } })();
+if(alreadyUnlocked) document.getElementById("pin-screen").classList.add("hidden");
+
+// INIT
+load();
+rollover(todayStr);
+render();
+</script>
+</body>
+</html>
